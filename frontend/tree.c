@@ -1,7 +1,7 @@
 #include "tree.h"
 
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// TREE LIFECYCLE ///////////////////////////////////////////////////////////
 void InitTree(struct bin_tree* tree) {
     HARD_ASSERT(tree != NULL, NULL_ERROR);
 
@@ -398,7 +398,7 @@ void SetDumpNode(FILE* dump_out, const Node* node, const char* color, const char
             break;
         
         case TYPE_OP:
-            fprintf(dump_out, "  NODE%p[shape = \"ellipse\", color = \"%s\", fillcolor = \"%s\", label=\" %s \"];\n", 
+            fprintf(dump_out, "  NODE%p[shape = \"ellipse\", color = \"%s\", fillcolor = \"%s\", label=\"%s\"];\n", 
             node, color, fillcolor, OpCodeName(node->atom.value.op_code));
             break;
         
@@ -514,7 +514,7 @@ void _DumpSubTree(const Node* node, FILE* dump_out) {
     }
 }
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// HELPERS ///////////////////////////////////////////////////////////
 int IsVarName(char ch) {
     return ('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z');
 }
@@ -537,7 +537,7 @@ int GetCntOpOperands(int op_code) {
     }
 }
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// CONST ///////////////////////////////////////////////////////////
 const char DIR_NAME[]           = "build/dump";
 const char DUMP_LOGG_REL_PATH[] = "../dump";
 //const char DIR_NAME[] = {'d', 'u', 'm', 'p', __TIME__[0], __TIME__[1], __TIME__[3], __TIME__[4], __TIME__[6], __TIME__[7], '\0'};

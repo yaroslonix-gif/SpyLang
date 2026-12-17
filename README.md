@@ -8,10 +8,10 @@ SpyLang — небольшой императивный язык с явной �
 Компилятор разделён на **4 независимых бинаря**, связанных через промежуточные файлы:
 
 ```
-code.txt ──► ast_builder ──► build/savefile.txt
-                                 ──► code_generator ──► build/code/gen.asm
-                                                           ──► assembler ──► build/code/bin_gen.bin
-                                                                               ──► vm (SPU) ──► результат
+code.txt ──► ast_builder ──► build/savefile_<name>.txt
+                                 ──► code_generator ──► build/code/<name>.asm
+                                                           ──► assembler ──► build/code/bin_<name>.bin
+                                                                               ──► vm ──► результат
 ```
 
 Каждый этап можно пересобирать и запускать отдельно. Между этапами — только текстовые артефакты (AST-файл и `.asm`), что позволяет независимо менять лексер, парсер, кодоген и ассемблер.

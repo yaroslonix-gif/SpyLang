@@ -6,7 +6,7 @@
 #endif
 static void EmitLine(Codegen* cg, const char* fmt, ...);
 
-/////////////////////////////////////////////////////////// ---- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// LIFECYCLE ///////////////////////////////////////////////////////////
 void CodegenInit(Codegen* cg, FILE* out) {
     HARD_ASSERT(cg != NULL, NULL_ERROR);
     HARD_ASSERT(out != NULL, NULL_ERROR);
@@ -53,47 +53,17 @@ static void EmitLine(Codegen* cg, const char* fmt, ...) {
     }
 }
 
-static void EmitPrologue(Codegen* cg, int argc) {
-    for (int i = argc - 1; i >= 0; i--)
-        EmitLine(cg, "pop [BP+%d]", i);
-}
-
-static void EmitEpilogue(Codegen* cg) {
-    EmitLine(cg, "pop BP");
-    EmitLine(cg, "ret");
-}
-
 static void GenExpr(Codegen* cg, const Node* node, const VarTable* vt);
 static void GenStmt(Codegen* cg, const Node* node, const VarTable* vt);
 
-static void EmitCallArgs(Codegen* cg, const Node* call, const VarTable* vt) {
-    for (const Node* arg = call->left; arg != NULL; arg = arg->next)
-        GenExpr(cg, arg, vt);
-}
+static void EmitPrologue(Codegen* cg, int argc);
+static void EmitEpilogue(Codegen* cg);
+static void EmitCallArgs(Codegen* cg, const Node* call, const VarTable* vt);
+static void EmitBP(Codegen* cg, const VarTable* vt);
+static void EmitCallExpr(Codegen* cg, const Node* call, const VarTable* vt);
+static void EmitCallStmt(Codegen* cg, const Node* call, const VarTable* vt);
 
-static void EmitBP(Codegen* cg, const VarTable* vt) {
-    int caller_fs = VarTableFrameSize(vt, cg->cur_func_id);
-    EmitLine(cg, "push BP");
-    EmitLine(cg, "push %d", caller_fs);
-    EmitLine(cg, "add");
-    EmitLine(cg, "pop BP");
-}
-
-static void EmitCallExpr(Codegen* cg, const Node* call, const VarTable* vt) {
-    EmitLine(cg, "push BP");
-    EmitCallArgs(cg, call, vt);
-    EmitBP(cg, vt);
-    EmitLine(cg, "call %s", call->atom.value.var_name);
-    EmitLine(cg, "push RX");
-}
-
-static void EmitCallStmt(Codegen* cg, const Node* call, const VarTable* vt) {
-    EmitLine(cg, "push BP");
-    EmitCallArgs(cg, call, vt);
-    EmitBP(cg, vt);
-    EmitLine(cg, "call %s", call->atom.value.var_name);
-}
-
+/////////////////////////////////////////////////////////// GenExpr ///////////////////////////////////////////////////////////
 static void GenExprOp(Codegen* cg, const Node* node, const VarTable* vt) {
     int op = node->atom.value.op_code;
 
@@ -146,7 +116,7 @@ static void GenExpr(Codegen* cg, const Node* node, const VarTable* vt) {
                 break;
             }
             int slot = vt->data[idx].slot;
-            EmitLine(cg, "push [BP+%d]", slot);
+            EmitLine(cg, "push [BP+%d] ; %s", slot, vt->data[idx].name);
             break;
         }
 
@@ -166,6 +136,7 @@ static void GenExpr(Codegen* cg, const Node* node, const VarTable* vt) {
     }
 }
 
+/////////////////////////////////////////////////////////// GenStmt ///////////////////////////////////////////////////////////
 static void GenStmtDecl(Codegen* cg, const Node* node, const VarTable* vt) {
     HARD_ASSERT(node != NULL, NULL_ERROR);
     HARD_ASSERT(node->atom.kind == ATOM_VAR && node->atom.value.var_name != NULL, NULL_ERROR)
@@ -181,7 +152,7 @@ static void GenStmtDecl(Codegen* cg, const Node* node, const VarTable* vt) {
     int slot = vt->data[idx].slot;
 
     GenExpr(cg, node->left, vt);
-    EmitLine(cg, "pop [BP+%d]", slot);
+    EmitLine(cg, "pop [BP+%d] ; %s", slot, vt->data[idx].name);
 }
 
 static void GenStmtAssign(Codegen* cg, const Node* node, const VarTable* vt) {
@@ -198,7 +169,7 @@ static void GenStmtAssign(Codegen* cg, const Node* node, const VarTable* vt) {
     int slot = vt->data[idx].slot;
 
     GenExpr(cg, node->right, vt);
-    EmitLine(cg, "pop [BP+%d]", slot);
+    EmitLine(cg, "pop [BP+%d] ; %s", slot, vt->data[idx].name);
 }
 
 static void GenStmtIf(Codegen* cg, const Node* node, const VarTable* vt) {
@@ -262,7 +233,7 @@ static void GenStmtInput(Codegen* cg, const Node* node, const VarTable* vt) {
     int slot = vt->data[idx].slot;
 
     EmitLine(cg, "in");
-    EmitLine(cg, "pop [BP+%d]", slot);
+    EmitLine(cg, "pop [BP+%d] ; %s", slot, vt->data[idx].name);
 }
 
 static void GenStmtBlock(Codegen* cg, const Node* node, const VarTable* vt) {
@@ -301,9 +272,46 @@ static void GenStmt(Codegen* cg, const Node* node, const VarTable* vt) {
     }
 }
 
+static void EmitPrologue(Codegen* cg, int argc) {
+    for (int i = argc - 1; i >= 0; i--)
+        EmitLine(cg, "pop [BP+%d]", i);
+}
+
+static void EmitEpilogue(Codegen* cg) {
+    EmitLine(cg, "pop BP");
+    EmitLine(cg, "ret");
+}
+
+static void EmitCallArgs(Codegen* cg, const Node* call, const VarTable* vt) {
+    for (const Node* arg = call->left; arg != NULL; arg = arg->next)
+        GenExpr(cg, arg, vt);
+}
+
+static void EmitBP(Codegen* cg, const VarTable* vt) {
+    int caller_fs = VarTableFrameSize(vt, cg->cur_func_id);
+    EmitLine(cg, "push BP");
+    EmitLine(cg, "push %d", caller_fs);
+    EmitLine(cg, "add");
+    EmitLine(cg, "pop BP");
+}
+
+static void EmitCallExpr(Codegen* cg, const Node* call, const VarTable* vt) {
+    EmitLine(cg, "push BP");
+    EmitCallArgs(cg, call, vt);
+    EmitBP(cg, vt);
+    EmitLine(cg, "call %s", call->atom.value.var_name);
+    EmitLine(cg, "push RX");
+}
+
+static void EmitCallStmt(Codegen* cg, const Node* call, const VarTable* vt) {
+    EmitLine(cg, "push BP");
+    EmitCallArgs(cg, call, vt);
+    EmitBP(cg, vt);
+    EmitLine(cg, "call %s", call->atom.value.var_name);
+}
+
 static void EmitFunction(Codegen* cg, const Node* func, const VarTable* vt, const FuncTable* ft) {
     int func_id = FuncTableGetId(ft, func->atom.value.var_name);
-    HARD_VERIFY(func_id >= 0, NULL_ERROR);
     cg->cur_func_id = func_id;
 
     int argc = 0;

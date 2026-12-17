@@ -23,7 +23,7 @@ static const size_t KEYWORDS_COUNT = sizeof(KEYWORDS) / sizeof(KEYWORDS[0]);
 
 #define MAX_IDENT_CHARS 256
 
-// ==============================================================================================================================
+// =============================================================== HELPERS ===============================================================
 static void  PushToken(TokenizedCode* tc, Token tok);
 static Token MakeToken(AtomKind kind, size_t line, size_t col);
 static void  PushPunct(TokenizedCode* tc, char punct, size_t line, size_t col);
@@ -31,7 +31,7 @@ static void  PushOp(TokenizedCode* tc, int op_code, size_t line, size_t col);
 static void  PushNum(TokenizedCode* tc, long long val, size_t line, size_t col);
 static int   KeywordFromSlice(const char* str, size_t sz);
 static void  LexErr(TokenizedCode* tc, size_t line, size_t col, const char* msg);
-static int IsAlnumChar(int ch);
+static int   IsAlnumChar(int ch);
 
 static void PushToken(TokenizedCode* tc, Token tok) {
     if (tc->len == tc->cap) {
@@ -87,10 +87,10 @@ static void LexErr(TokenizedCode* tc, size_t line, size_t col, const char* msg) 
 }
 
 static int IsAlnumChar(int ch) {
-    return (ch >= '0' && ch <= '9') || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch == '_');
+    return isalnum(ch) || (ch == '_');
 }
 
-// ==============================================================================================================================
+// =============================================================== TokenizedCode LifeCycle ===============================================================
 
 void InitTokenizedCode(TokenizedCode* tc) {
     HARD_ASSERT(tc != NULL, NULL_ERROR);
@@ -129,6 +129,9 @@ void SkipSpaces(const char* str, size_t len, size_t* ind) {
 }
 
 static int EvalInnerExpr(const char* str, size_t len, long long* out) {
+    HARD_ASSERT(str != NULL, NULL_ERROR);
+    HARD_ASSERT(out != NULL, NULL_ERROR);
+
     size_t ind = 0;
     long long val = 0;
 
@@ -161,9 +164,9 @@ static int EvalInnerExpr(const char* str, size_t len, long long* out) {
                 case '*': val = val * rhs; break;
                 case '^': {
                     if (rhs < 0) return 1;
-                    long long r = 1;
-                    for (long long k = 0; k < rhs; k++) r *= val;
-                    val = r;
+                    long long res = 1;
+                    for (long long k = 0; k < rhs; k++) res *= val;
+                    val = res;
                     break;
                 }
             }
@@ -297,15 +300,15 @@ static size_t LexDots(TokenizedCode* tc, const char* code, size_t len, size_t po
 
     size_t line = tc->line;
     size_t col  = tc->col;
-    long long n = 0;
+    long long num = 0;
 
     while (pos < len && code[pos] == '.') {
-        n++;
+        num++;
         pos++;
         tc->col++;
     }
 
-    PushNum(tc, n, line, col);
+    PushNum(tc, num, line, col);
     return pos;
 }
 
@@ -344,11 +347,11 @@ static size_t LexQuestionNumber(TokenizedCode* tc, const char* code, size_t len,
     return pos;
 }
 
-static int ReadExclaimOne(TokenizedCode* tc, const char* code, size_t len, size_t* pos, size_t line, size_t col, long long* out_val) {
-    size_t p = *pos;
-    if (!(p + 1 < len && code[p] == '!' && code[p + 1] == '!')) return 1;
+static int ReadExclaimOne(TokenizedCode* tc, const char* code, size_t len, size_t* ppos, size_t line, size_t col, long long* out_val) {
+    size_t pos = *ppos;
+    if (!(pos + 1 < len && code[pos] == '!' && code[pos + 1] == '!')) return 1;
 
-    size_t expr_start = p + 2;
+    size_t expr_start = pos + 2;
     size_t expr_end = expr_start;
     while (expr_end + 1 < len && ((code[expr_end] == '!' && code[expr_end + 1] == '!') == 0)) {
         expr_end++;
@@ -360,13 +363,13 @@ static int ReadExclaimOne(TokenizedCode* tc, const char* code, size_t len, size_
 
     if (EvalInnerExpr(code + expr_start, expr_end - expr_start, out_val) != 0) {
         LexErr(tc, line, col, "invalid expression inside '!!...!!'");
-        *pos = expr_end + 2;
-        tc->col += (*pos) - p;
+        *ppos = expr_end + 2;
+        tc->col += (*ppos) - pos;
         return 1;
     }
 
-    *pos = expr_end + 2;
-    tc->col += (*pos) - p;
+    *ppos = expr_end + 2;
+    tc->col += (*ppos) - pos;
     return 0;
 }
 
@@ -427,7 +430,7 @@ static size_t LexExclaimWord(TokenizedCode* tc, const char* code, size_t len, si
 
 
 
-
+/////////////////////////////////////////////////////////// TokenizedCodePrint ///////////////////////////////////////////////////////////
 
 static const char* AtomKindStr(AtomKind kind) {
     switch (kind) {

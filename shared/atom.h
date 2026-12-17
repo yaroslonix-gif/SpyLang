@@ -60,7 +60,7 @@ Atom  AtomMakeVar(const char* name);
 Atom  AtomMakeOp(int op_code);
 Atom  AtomMakeKw(int kw);
 Atom  AtomMakePunct(char c);
-Atom  AtomMakeEof(void);
+Atom  AtomMakeEof();
 
 Atom  AtomClone(const Atom* a);
 void  AtomFree(Atom* a);

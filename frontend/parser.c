@@ -150,9 +150,9 @@ Node* ParseFuncDecl(Parser* ps) {
 Node* ParseStatement(Parser* ps) {
     HARD_ASSERT(ps != NULL, NULL_ERROR);
 
-    Token* t = Peek(ps);
-    if (t->atom.kind == ATOM_KW) {
-        switch(t->atom.value.kw) {
+    Token* tok = Peek(ps);
+    if (tok->atom.kind == ATOM_KW) {
+        switch(tok->atom.value.kw) {
             case KW_INT:    return ParseDecl(ps);
             case KW_IF:     return ParseIf(ps);
             case KW_WHILE:  return ParseWhile(ps);
@@ -175,12 +175,12 @@ Node* ParseStatement(Parser* ps) {
         }
     }
 
-    if (t->atom.kind == ATOM_PUNCT) {
-        if (t->atom.value.punct == '{') return ParseBlock(ps);
-        if (t->atom.value.punct == ';') { Next(ps); return NULL; }
+    if (tok->atom.kind == ATOM_PUNCT) {
+        if (tok->atom.value.punct == '{') return ParseBlock(ps);
+        if (tok->atom.value.punct == ';') { Next(ps); return NULL; }
     }
 
-    if (t->atom.kind == ATOM_VAR) {
+    if (tok->atom.kind == ATOM_VAR) {
         size_t save = ps->pos;
         Next(ps);
         int is_call = CheckPunct(ps, '(');
@@ -189,7 +189,7 @@ Node* ParseStatement(Parser* ps) {
     }
 
     SyntaxError(ps, "expected statement");
-    if (t->atom.kind != ATOM_EOF) Next(ps);
+    if (tok->atom.kind != ATOM_EOF) Next(ps);
     return NULL;
 }
 
@@ -483,18 +483,18 @@ Node* ParseSqrt(Parser* ps) {
 }
 
 Node* ParsePrimary(Parser* ps) {
-    Token* t = Peek(ps);
+    Token* tok = Peek(ps);
 
-    if (t->atom.kind == ATOM_NUM) {
-        Node* node = MakeValNode(t->atom.value.num);
+    if (tok->atom.kind == ATOM_NUM) {
+        Node* node = MakeValNode(tok->atom.value.num);
         Next(ps);
         return node;
     }
 
-    if (t->atom.kind == ATOM_VAR) {
-        const char* name = t->atom.value.var_name;
-        size_t line = t->line;
-        size_t col = t->col;
+    if (tok->atom.kind == ATOM_VAR) {
+        const char* name = tok->atom.value.var_name;
+        size_t line = tok->line;
+        size_t col = tok->col;
         Next(ps);
         if (CheckPunct(ps, '(')) {
             Next(ps);
@@ -506,7 +506,7 @@ Node* ParsePrimary(Parser* ps) {
         return MakeVarNode(name);
     }
 
-    if (t->atom.kind == ATOM_PUNCT && t->atom.value.punct == '(') {
+    if (tok->atom.kind == ATOM_PUNCT && tok->atom.value.punct == '(') {
         Next(ps);
         Node* inner = ParseExpr(ps);
         if (!MatchPunct(ps, ')'))
@@ -516,7 +516,7 @@ Node* ParsePrimary(Parser* ps) {
     }
 
     SyntaxError(ps, "expected expression");
-    if (t->atom.kind != ATOM_EOF) Next(ps);
+    if (tok->atom.kind != ATOM_EOF) Next(ps);
 
     return MakeValNode(0);
 }

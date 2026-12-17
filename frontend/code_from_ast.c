@@ -5,6 +5,12 @@
 #define DOT_MAX_EXP     7     // макс. показатель степени
 #define DOT_NO_BEST     ((size_t)-1)
 
+// ============================================================
+typedef struct {
+    char   text[DOT_MAX_CAND];
+    size_t len;
+} BestCandidate;
+
 static void EmitIdent(FILE* out, const char* name);
 static void EmitNumber(FILE* out, long long v);
 
@@ -302,11 +308,7 @@ void PrintProgramAsCode(FILE* out, const Node* root) {
 
 
 
-// ============================================================
-typedef struct {
-    char   text[DOT_MAX_CAND];
-    size_t len;
-} BestCandidate;
+
 
 // ============================================================
 static void AppendDots(char* buf, size_t* len, size_t cap, int count) {
@@ -341,20 +343,20 @@ static void BestConsider(BestCandidate* best, const char* text) {
 // ============================================================
 
 // ----- Шаблон 1: прямая запись v точками (v ≤ 12) -----
-static void TryDirectDots(long long v, BestCandidate* best) {
-    if (v < 1 || v > DOT_MAX_FACTOR) return;
+static void TryDirectDots(long long val, BestCandidate* best) {
+    if (val < 1 || val > DOT_MAX_FACTOR) return;
 
     char buf[DOT_MAX_CAND] = {};
     size_t len = 0;
-    AppendDots(buf, &len, sizeof(buf), (int)v);
+    AppendDots(buf, &len, sizeof(buf), (int)val);
     BestConsider(best, buf);
 }
 
 // ----- Шаблон 2: v = a * b -----
-static void TryProductPair(long long v, BestCandidate* best) {
+static void TryProductPair(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
-        if (v % a != 0) continue;
-        long long b = v / a;
+        if (val % a != 0) continue;
+        long long b = val / a;
         if (b < 1 || b > DOT_MAX_FACTOR) continue;
 
         char buf[DOT_MAX_CAND] = {};
@@ -367,12 +369,12 @@ static void TryProductPair(long long v, BestCandidate* best) {
 }
 
 // ----- Шаблон 3: v = a ^ b -----
-static void TryPower(long long v, BestCandidate* best) {
+static void TryPower(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
         for (int b = 2; b <= DOT_MAX_EXP; b++) {
             long long p = 1;
             for (int i = 0; i < b; i++) p *= a;
-            if (p != v) continue;
+            if (p != val) continue;
 
             char buf[DOT_MAX_CAND] = {};
             size_t len = 0;
@@ -385,12 +387,12 @@ static void TryPower(long long v, BestCandidate* best) {
 }
 
 // ----- Шаблон 4: v = a * b ± c -----
-static void TryProductWithOffset(long long v, BestCandidate* best) {
+static void TryProductWithOffset(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
         for (int b = 2; b <= DOT_MAX_FACTOR; b++) {
             long long ab = (long long)a * b;
             for (int sign = 0; sign < 2; sign++) {
-                long long c = sign ? (ab - v) : (v - ab);
+                long long c = sign ? (ab - val) : (val - ab);
                 if (c < 1 || c > DOT_MAX_FACTOR) continue;
 
                 char buf[DOT_MAX_CAND] = {};
@@ -407,12 +409,12 @@ static void TryProductWithOffset(long long v, BestCandidate* best) {
 }
 
 // ----- Шаблон 5: v = a * b * c -----
-static void TryTripleProduct(long long v, BestCandidate* best) {
+static void TryTripleProduct(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
         for (int b = 2; b <= DOT_MAX_FACTOR; b++) {
             long long ab = (long long)a * b;
-            if (v % ab != 0) continue;
-            long long c = v / ab;
+            if (val % ab != 0) continue;
+            long long c = val / ab;
             if (c < 1 || c > DOT_MAX_FACTOR) continue;
 
             char buf[DOT_MAX_CAND] = {};
@@ -428,13 +430,13 @@ static void TryTripleProduct(long long v, BestCandidate* best) {
 }
 
 // ----- Шаблон 6: v = a ^ b ± c -----
-static void TryPowerWithOffset(long long v, BestCandidate* best) {
+static void TryPowerWithOffset(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
         for (int b = 2; b <= DOT_MAX_EXP; b++) {
             long long p = 1;
             for (int i = 0; i < b; i++) p *= a;
             for (int sign = 0; sign < 2; sign++) {
-                long long c = sign ? (p - v) : (v - p);
+                long long c = sign ? (p - val) : (val - p);
                 if (c < 1 || c > DOT_MAX_FACTOR) continue;
 
                 char buf[DOT_MAX_CAND] = {};
@@ -451,7 +453,7 @@ static void TryPowerWithOffset(long long v, BestCandidate* best) {
 }
 
 // ----- Шаблон 7: v = a ^ b * c ± d -----
-static void TryPowerProductWithOffset(long long v, BestCandidate* best) {
+static void TryPowerProductWithOffset(long long val, BestCandidate* best) {
     for (int a = 2; a <= DOT_MAX_FACTOR; a++) {
         for (int b = 2; b <= DOT_MAX_EXP; b++) {
             long long p = 1;
@@ -461,7 +463,7 @@ static void TryPowerProductWithOffset(long long v, BestCandidate* best) {
                 long long pc = p * c;
 
                 // точное совпадение: a^b * c = v
-                if (pc == v) {
+                if (pc == val) {
                     char buf[DOT_MAX_CAND] = {};
                     size_t len = 0;
                     AppendDots(buf, &len, sizeof(buf), a);
@@ -474,7 +476,7 @@ static void TryPowerProductWithOffset(long long v, BestCandidate* best) {
 
                 // с поправкой: a^b * c ± d = v
                 for (int sign = 0; sign < 2; sign++) {
-                    long long d = sign ? (pc - v) : (v - pc);
+                    long long d = sign ? (pc - val) : (val - pc);
                     if (d < 1 || d > DOT_MAX_FACTOR) continue;
 
                     char buf[DOT_MAX_CAND] = {};
@@ -493,27 +495,27 @@ static void TryPowerProductWithOffset(long long v, BestCandidate* best) {
     }
 }
 
-void EncodeDots(char* out, size_t cap, long long v) {
+void EncodeDots(char* out, size_t cap, long long val) {
     HARD_ASSERT(out != NULL && cap > 0, NULL_ERROR);
 
-    if (v == 0) { snprintf(out, cap, ".-."); return; }
-    if (v < 0)  { snprintf(out, cap, ".-."); return; }
+    if (val == 0) { snprintf(out, cap, ".-."); return; }
+    if (val < 0)  { snprintf(out, cap, ".-."); return; }
 
-    BestCandidate best;
+    BestCandidate best = {};
     BestReset(&best);
 
-    TryDirectDots             (v, &best);
-    TryProductPair            (v, &best);
-    TryPower                  (v, &best);
-    TryProductWithOffset      (v, &best);
-    TryTripleProduct          (v, &best);
-    TryPowerWithOffset        (v, &best);
-    TryPowerProductWithOffset (v, &best);
+    TryDirectDots             (val, &best);
+    TryProductPair            (val, &best);
+    TryPower                  (val, &best);
+    TryProductWithOffset      (val, &best);
+    TryTripleProduct          (val, &best);
+    TryPowerWithOffset        (val, &best);
+    TryPowerProductWithOffset (val, &best);
 
     if (best.len == DOT_NO_BEST) {
-        if ((size_t)v < cap) {
-            for (long long i = 0; i < v; i++) out[i] = '.';
-            out[v] = '\0';
+        if ((size_t)val < cap) {
+            for (long long i = 0; i < val; i++) out[i] = '.';
+            out[val] = '\0';
         } else {
             snprintf(out, cap, ".-.");   // не влезло
         }
@@ -533,9 +535,9 @@ static void EmitIdent(FILE* out, const char* name) {
 }
 
 // EmitNumber: число -> ??...??
-static void EmitNumber(FILE* out, long long v) {
+static void EmitNumber(FILE* out, long long val) {
     HARD_ASSERT(out != NULL, NULL_ERROR);
     char buf[128] = {};
-    EncodeDots(buf, sizeof(buf), v);
+    EncodeDots(buf, sizeof(buf), val);
     fprintf(out, "??%s??", buf);
 }
