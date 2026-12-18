@@ -30,12 +30,24 @@ int main(const int argc, const char* argv[]) {
     FuncTable ft = {};
     FuncTableInit(&ft);
 
-    DownloadTreeG(&tree, download_filename, &vt, &ft);
+    if (DownloadTreeG(&tree, download_filename, &vt, &ft) != 0) {
+        LOGG("FAILED DownloadTreeG\n");
+        FuncTableFree(&ft);
+        VarTableFree(&vt);
+        DestroyTree(&tree);
+        return 1;
+    }
+
     TreeDump(&tree, "", NO_VIEW);
     //VarTablePrint(&vt, stdout);
 
-    if (SaveTreeToFile(&tree, &vt, &ft, save_filename) != 0)
+    if (SaveTreeToFile(&tree, &vt, &ft, save_filename) != 0) {
         LOGG("FAILED to save '%s'\n", save_filename);
+        FuncTableFree(&ft);
+        VarTableFree(&vt);
+        DestroyTree(&tree);
+        return 1;
+    }
 
     FuncTableFree(&ft);
     VarTableFree(&vt);

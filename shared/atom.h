@@ -55,14 +55,14 @@ typedef struct {
     } value;
 } Atom;
 
-Atom  AtomMakeNum(long long v);
+Atom  AtomMakeNum(long long val);
 Atom  AtomMakeVar(const char* name);
 Atom  AtomMakeOp(int op_code);
 Atom  AtomMakeKw(int kw);
-Atom  AtomMakePunct(char c);
+Atom  AtomMakePunct(char ch);
 Atom  AtomMakeEof();
 
-Atom  AtomClone(const Atom* a);
-void  AtomFree(Atom* a);
+Atom  AtomClone(const Atom* at);
+void  AtomFree(Atom* at);
 
 const char* OpCodeName(int op);

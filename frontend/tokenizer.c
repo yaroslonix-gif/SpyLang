@@ -134,6 +134,13 @@ static int EvalInnerExpr(const char* str, size_t len, long long* out) {
 
     size_t ind = 0;
     long long val = 0;
+    int neg = 0;
+
+    if (ind < len && str[ind] == '-') {
+        neg = 1;
+        ind++;
+        SkipSpaces(str, len, &ind);
+    }
 
     SkipSpaces(str, len, &ind);
     if (ind >= len || str[ind] != '.') return 1;
@@ -175,7 +182,7 @@ static int EvalInnerExpr(const char* str, size_t len, long long* out) {
         }
     }
 
-    *out = val;
+    *out = neg ? -val : val;
     return 0;
 }
 
@@ -254,7 +261,7 @@ void TokenizeCode(TokenizedCode* tc, const char* code, size_t len) {
         }
 
         char msg[80] = {};
-        snprintf(msg, sizeof(msg), "unexpected character 0x%02X", ch);
+        snprintf(msg, sizeof(msg), "unexpected character 0x%02X, '%c'", ch, ch);
         LexErr(tc, tc->line, tc->col, msg);
         pos++;
         tc->col++;

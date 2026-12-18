@@ -1,5 +1,6 @@
 #include "functab.h"
 
+/////////////////////////////////////////////////////////// LIFECYCLE ///////////////////////////////////////////////////////////
 void FuncTableInit(FuncTable* ft) {
     HARD_ASSERT(ft != NULL, NULL_ERROR);
     ft->data = NULL;
@@ -16,6 +17,7 @@ void FuncTableFree(FuncTable* ft) {
     ft->cap = 0;
 }
 
+/////////////////////////////////////////////////////////// OPERATIONS ///////////////////////////////////////////////////////////
 int FuncTableGetId(const FuncTable* ft, const char* name) {
     HARD_ASSERT(ft != NULL, NULL_ERROR);
     HARD_ASSERT(name != NULL, NULL_ERROR);
@@ -71,6 +73,7 @@ const FuncEntry* FuncTableGet(const FuncTable* ft, int func_id) {
     return &ft->data[func_id];
 }
 
+/////////////////////////////////////////////////////////// DIAGNOSTICS ///////////////////////////////////////////////////////////
 void FuncTablePrint(const FuncTable* ft, FILE* out) {
     HARD_ASSERT(ft != NULL, NULL_ERROR);
     HARD_ASSERT(out != NULL, NULL_ERROR);

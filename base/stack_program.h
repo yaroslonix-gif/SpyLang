@@ -7,7 +7,7 @@
 /////////////////////////////////////////////////////////// STACK PARAMS ///////////////////////////////////////////////////////////
 #define STACK_ELEM_PRINT "%lld"
 #define STACK_ELEM_SCAN "%lld"
-#define STACK_NULL_ELEM NAN
+#define STACK_NULL_ELEM 0
 #define STACK_ELEM_SIZE sizeof(stack_elem_t)
 typedef long long stack_elem_t;
 

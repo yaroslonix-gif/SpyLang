@@ -338,7 +338,7 @@ static int VerifyFuncNode(const Node* node, const VarTable* vt, const FuncTable*
 
     int func_id = FuncTableGetId(ft, node->atom.value.var_name);
     if (func_id < 0) {
-        LOGG("verify: TYPE_FUNC '%s' without TYPE_BLOCK body\n", node->atom.value.var_name);
+        LOGG("verify: TYPE_FUNC '%s' is not in FuncTable\n", node->atom.value.var_name);
         return 1;
     }
 
@@ -445,7 +445,7 @@ int VerifyProgram(const Node* root, const VarTable* vt, const FuncTable* ft) {
 
     int err = 0;
     if (ft->count == 0) {
-        LOGG("verify: FuncTable is empty (need main)");
+        LOGG("verify: FuncTable is empty (need main)\n");
         return 1;
     }
     if (ft->data[0].name == NULL || strcmp(ft->data[0].name, "main") != 0) {

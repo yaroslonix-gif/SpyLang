@@ -1,5 +1,6 @@
 #include "symtab.h"
 
+/////////////////////////////////////////////////////////// LIFECYCLE ///////////////////////////////////////////////////////////
 void VarTableInit(VarTable* vt) {
     HARD_ASSERT(vt != NULL, NULL_ERROR);
     vt->data = NULL;
@@ -19,6 +20,7 @@ void VarTableFree(VarTable* vt) {
     memset(vt->func_slot_counter, 0, sizeof(vt->func_slot_counter));
 }
 
+/////////////////////////////////////////////////////////// OPERATIONS ///////////////////////////////////////////////////////////
 int VarTableFind(const VarTable* vt, const char* name, int func_id) {
     HARD_ASSERT(vt != NULL, NULL_ERROR);
     HARD_ASSERT(name != NULL, NULL_ERROR);
@@ -78,6 +80,12 @@ void VarTableUse(VarTable* vt, const char* name, int func_id, size_t line, size_
     vt->data[idx].use_count++;
 }
 
+int VarTableFrameSize(const VarTable* vt, int func_id) {
+    HARD_ASSERT(func_id >= 0 && func_id < MAX_FUNCS, NULL_ERROR);
+    return vt->func_slot_counter[func_id];
+}
+
+/////////////////////////////////////////////////////////// DIAGNOSTICS ///////////////////////////////////////////////////////////
 void VarTableReportUnused(const VarTable* vt) {
     HARD_ASSERT(vt != NULL, NULL_ERROR);
 
@@ -88,11 +96,6 @@ void VarTableReportUnused(const VarTable* vt) {
                  sym->decl_line, sym->decl_col, sym->name, FuncName(sym->func_id));
         }
     }
-}
-
-int VarTableFrameSize(const VarTable* vt, int func_id) {
-    HARD_ASSERT(func_id >= 0 && func_id < MAX_FUNCS, NULL_ERROR);
-    return vt->func_slot_counter[func_id];
 }
 
 void VarTablePrint(const VarTable* vt, FILE* out) {

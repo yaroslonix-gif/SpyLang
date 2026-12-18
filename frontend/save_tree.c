@@ -77,7 +77,9 @@ int SaveTreeToFile(const struct bin_tree* tree, const VarTable* vt, const FuncTa
     SaveNodeRecursive(out, tree->root);
     fprintf(out, "\n");
 
-    fclose(out);
+    if (fclose(out) != 0) 
+        LOGG("cannot close '%s'\n", filename);
+    
     return 0;
 }
 
@@ -235,7 +237,10 @@ int LoadTreeFromFile(struct bin_tree* tree, VarTable* vt, FuncTable* ft, const c
 
     int error_flag = 0;
     Node* root = LoadNodeRecursive(in, &error_flag);
-    fclose(in);
+    
+    if (fclose(in) != 0) {
+        LOGG("cannot close '%s'\n", filename);
+    }
 
     if (error_flag) {
         LOGG("error loading TREE\n");

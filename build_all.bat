@@ -11,7 +11,7 @@ if not exist %BINSRC%          mkdir %BINSRC%
 if not exist build             mkdir build
 if not exist build\logs        mkdir build\logs
 
-echo === 1/5: ast_builder ===
+echo === 1/6: ast_builder ===
 %CC% %CFLAGS% %INCLUDES% -Iast_builder ^
     %BASESRC% shared\atom.c ^
     frontend\tokenizer.c frontend\tree.c frontend\symtab.c ^
@@ -20,7 +20,7 @@ echo === 1/5: ast_builder ===
     -o %BINSRC%ast_builder.exe
 if errorlevel 1 goto :err
 
-echo === 2/5: code_generator ===
+echo === 2/6: code_generator ===
 %CC% %CFLAGS% %INCLUDES% -Icodegen ^
     %BASESRC% shared\atom.c ^
     frontend\tree.c frontend\symtab.c frontend\functab.c ^
@@ -29,30 +29,41 @@ echo === 2/5: code_generator ===
     -o %BINSRC%code_generator.exe
 if errorlevel 1 goto :err
 
-echo === 3/5: assembler ===
+echo === 3/6 middle_end ===
+%CC% %CFLAGS% %INCLUDES% -Imiddle_end ^
+    %BASESRC% shared\atom.c ^
+    frontend\tree.c frontend\symtab.c frontend\functab.c ^
+    frontend\save_tree.c ^
+    middle_end\middle_end.c ^
+    -o %BINSRC%middle_end.exe
+if errorlevel 1 goto :err
+
+echo === 4/6: assembler ===
 %CC% %CFLAGS% -Ibase -Ishared ^
     %BASESRC% base\stack_program.c ^
     assembler\compiler.c ^
     -o %BINSRC%assembler.exe
 if errorlevel 1 goto :err
 
-echo === 4/5: vm ===
+echo === 5/6: vm ===
 %CC% %CFLAGS% -Ibase -Ishared ^
     %BASESRC% base\stack_program.c ^
     vm\processor.c ^
     -o %BINSRC%vm.exe
 if errorlevel 1 goto :err
 
-echo === 5/5 ast_to_code ===
+echo === 6/6 ast_to_code ===
 %CC% %CFLAGS% -Ibase -Ishared -Ifrontend ^
     base\base.c shared\atom.c ^
     frontend\tree.c frontend\symtab.c frontend\functab.c ^
     frontend\save_tree.c frontend\code_from_ast.c ^
     frontend\ast_to_code.c ^
     -o %BINSRC%ast_to_code.exe
+if errorlevel 1 goto :err
+
 
 echo.
-echo === All 5 binaries built ===
+echo === All 6 binaries built ===
 endlocal
 exit /b 0
 

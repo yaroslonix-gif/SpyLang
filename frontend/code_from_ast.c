@@ -14,7 +14,7 @@ typedef struct {
 static void EmitIdent(FILE* out, const char* name);
 static void EmitNumber(FILE* out, long long v);
 
-// Приоритеты
+/////////////////////////////////////////////////////////// PRINT AST AS CODE ///////////////////////////////////////////////////////////
 static int OpPrec(int op) {
     switch (op) {
         case OP_OR: return 1;
@@ -112,6 +112,8 @@ static void PrintExprPrec(FILE* out, const Node* node, int min_prec) {
     }
 }
 
+
+/////////////////////////////////////////////////////////// PRINT STATEMENTS ///////////////////////////////////////////////////////////
 static void PrintDeclStmt(FILE* out, const Node* node);
 static void PrintIfStmt(FILE* out, const Node* node, int depth);
 static void PrintWhileStmt(FILE* out, const Node* node, int depth);
@@ -309,8 +311,7 @@ void PrintProgramAsCode(FILE* out, const Node* root) {
 
 
 
-
-// ============================================================
+/////////////////////////////////////////////////////////// ENCODE DOTS — HELPERS ///////////////////////////////////////////////////////////
 static void AppendDots(char* buf, size_t* len, size_t cap, int count) {
     for (int i = 0; i < count && *len + 1 < cap; i++)
         buf[(*len)++] = '.';
@@ -338,9 +339,7 @@ static void BestConsider(BestCandidate* best, const char* text) {
     }
 }
 
-// ============================================================
-//  Шаблоны для нахождения кандидата своего вида
-// ============================================================
+/////////////////////////////////////////////////////////// ENCODE DOTS — TEMPLATES ///////////////////////////////////////////////////////////
 
 // ----- Шаблон 1: прямая запись v точками (v ≤ 12) -----
 static void TryDirectDots(long long val, BestCandidate* best) {
@@ -495,11 +494,13 @@ static void TryPowerProductWithOffset(long long val, BestCandidate* best) {
     }
 }
 
+/////////////////////////////////////////////////////////// ENCODE DOTS — ENTRY ///////////////////////////////////////////////////////////
 void EncodeDots(char* out, size_t cap, long long val) {
     HARD_ASSERT(out != NULL && cap > 0, NULL_ERROR);
+    int is_neg = 0;
 
     if (val == 0) { snprintf(out, cap, ".-."); return; }
-    if (val < 0)  { snprintf(out, cap, ".-."); return; }
+    if (val < 0)  { is_neg = 1; val *= -1; }
 
     BestCandidate best = {};
     BestReset(&best);
@@ -521,9 +522,14 @@ void EncodeDots(char* out, size_t cap, long long val) {
         }
         return;
     }
-    snprintf(out, cap, "%s", best.text);
+    
+    if (is_neg)
+        snprintf(out, cap, "-%s", best.text);
+    else
+        snprintf(out, cap, "%s", best.text);
 }
 
+/////////////////////////////////////////////////////////// EMIT ///////////////////////////////////////////////////////////
 // EmitIdent: строка -> последовательность !!...!!
 static void EmitIdent(FILE* out, const char* name) {
     HARD_ASSERT(out != NULL && name != NULL, NULL_ERROR);

@@ -18,7 +18,7 @@ typedef struct {
 
 //=============================================================================
 void InitParser(Parser* ps, TokenizedCode* tc, VarTable* vt, FuncTable* ft);
-void DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, FuncTable* ft);
+int  DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, FuncTable* ft);
 
 //=============================================================================
 Node* ParseProgram(Parser* ps);
@@ -34,7 +34,7 @@ Node* ParseAssign(Parser* ps);
 Node* ParseFuncDecl(Parser* ps);
 Node* ParseReturn(Parser* ps);
 Node* ParseCallStmt(Parser* ps);
-Node* ParesArgList(Parser* ps);
+Node* ParseArgList(Parser* ps);
 
 
 //=============================================================================

@@ -1,5 +1,6 @@
 #include "atom.h"
 
+/////////////////////////////////////////////////////////// MAKE ///////////////////////////////////////////////////////////
 Atom AtomMakeNum(long long val) {
     Atom at = {};
     at.kind = ATOM_NUM;  
@@ -21,14 +22,14 @@ Atom AtomMakeKw(int kw) {
     return at;
 }
 
-Atom AtomMakePunct(char c) {
+Atom AtomMakePunct(char ch) {
     Atom at = {};
     at.kind = ATOM_PUNCT;
-    at.value.punct = c;
+    at.value.punct = ch;
     return at;
 }
 
-Atom AtomMakeEof(void) {
+Atom AtomMakeEof() {
     Atom at = {};
     at.kind = ATOM_EOF;
     return at;
@@ -43,6 +44,7 @@ Atom AtomMakeVar(const char* name) {
     return at;
 }
 
+/////////////////////////////////////////////////////////// CLONE / FREE ///////////////////////////////////////////////////////////
 Atom AtomClone(const Atom* at) {
     HARD_ASSERT(at != NULL, NULL_ERROR);
     Atom cl = *at;
@@ -61,6 +63,7 @@ void AtomFree(Atom* at) {
     }
 }
 
+/////////////////////////////////////////////////////////// NAMES ///////////////////////////////////////////////////////////
 const char* OpCodeName(int op) {
     switch (op) {
         case OP_ADD:    return "+";

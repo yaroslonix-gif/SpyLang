@@ -29,7 +29,7 @@ void universal_swap(const void* restrict ptr_a, const void* restrict ptr_b, size
 void print_line(FILE* out_stream) {
     HARD_ASSERT(out_stream != NULL, NULL_ERROR);
 
-    for (int i = 0; i < lEN_OF_PRINT_LINE; i++)
+    for (int i = 0; i < LEN_OF_PRINT_LINE; i++)
         fprintf(out_stream, "=");
     
     fprintf(out_stream, "\n");

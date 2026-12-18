@@ -1,6 +1,6 @@
 #include "parser.h"
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// HELPERS ///////////////////////////////////////////////////////////
 static Token* Peek(Parser* ps);
 static Token* Next(Parser* ps);
 static int CheckPunct(Parser* ps, char c);
@@ -26,16 +26,16 @@ void InitParser(Parser* ps, TokenizedCode* tc, VarTable* vt, FuncTable* ft) {
     ps->cur_func_id = 0;
 }
 
-void DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, FuncTable* ft) {
+int DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, FuncTable* ft) {
     HARD_ASSERT(tree != NULL, NULL_ERROR);
     HARD_ASSERT(filename != NULL, NULL_ERROR);
     HARD_ASSERT(vt != NULL, NULL_ERROR);
 
     int source = open(filename, O_RDONLY);
     if (source == -1) {
-        LOGG("CAN'T OPEN FILE, fallback to default tree\n");
+        LOGG("CAN'T OPEN FILE %s, fallback to default tree\n", filename);
         DefaultTree(tree);
-        return;
+        return 1;
     }
 
     struct Text text = {};
@@ -52,7 +52,7 @@ void DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, Fu
         FreeTokenizedCode(&tc);
         free_text(&text);
         DefaultTree(tree);
-        return;
+        return 1;
     }
 
     Parser ps = {};
@@ -70,13 +70,14 @@ void DownloadTreeG(struct bin_tree* tree, const char* filename, VarTable* vt, Fu
         VarTableInit(vt);
         FuncTableFree(ft);
         FuncTableInit(ft);
-        return;
+        return 1;
     }
 
     VarTableReportUnused(vt);
+    return 0;
 }
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// PARSE PROGRAM ///////////////////////////////////////////////////////////
 Node* ParseProgram(Parser* ps) {
     HARD_ASSERT(ps != NULL, NULL_ERROR);
     if (Peek(ps)->atom.kind == ATOM_EOF) return NULL;
@@ -374,13 +375,13 @@ Node* ParseCallStmt(Parser* ps) {
     const char* name = name_tok->atom.value.var_name;
     Next(ps);
     if (!MatchPunct(ps, '(')) { SyntaxError(ps, "expected '('"); return NULL; }
-    Node* args = ParesArgList(ps);
+    Node* args = ParseArgList(ps);
     if (!MatchPunct(ps, ')')) SyntaxError(ps, "expected ')'");
     if (!MatchPunct(ps, ';')) SyntaxError(ps, "expected ';' after call");
     return MakeCallNode(name, args);
 }
 
-Node* ParesArgList(Parser* ps) {
+Node* ParseArgList(Parser* ps) {
     Node* args = NULL;
     Node** tail = &args;
     if (!CheckPunct(ps, ')')) {
@@ -395,7 +396,7 @@ Node* ParesArgList(Parser* ps) {
     return args;
 }
 
-/////////////////////////////////////////////////////////// ParseExpr ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// PARSE EXPR ///////////////////////////////////////////////////////////
 Node* ParseExpr(Parser* ps) {    
     return ParseLogicalOr(ps);
 }
@@ -498,7 +499,7 @@ Node* ParsePrimary(Parser* ps) {
         Next(ps);
         if (CheckPunct(ps, '(')) {
             Next(ps);
-            Node* args = ParesArgList(ps);
+            Node* args = ParseArgList(ps);
             if (!MatchPunct(ps, ')')) SyntaxError(ps, "expected ')' after args");
             return MakeCallNode(name, args);
         }
@@ -521,7 +522,7 @@ Node* ParsePrimary(Parser* ps) {
     return MakeValNode(0);
 }
 
-/////////////////////////////////////////////////////////// ----- ///////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////// HELPERS ///////////////////////////////////////////////////////////
 static Token* Peek(Parser* ps) {
     HARD_ASSERT(ps != NULL, NULL_ERROR);
     HARD_ASSERT(ps->tc != NULL, NULL_ERROR);

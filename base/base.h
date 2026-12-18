@@ -35,7 +35,7 @@
 //============================================== CONST VALUES ==============================================//
 #define BASE_INIT_ARRAY_LENGTH 32
 
-#define lEN_OF_PRINT_LINE 150
+#define LEN_OF_PRINT_LINE 150
 
 #define LOGG_FILE_NAME "build/logs/logg.htm"
 
